@@ -1,0 +1,38 @@
+name: Build GTASA LAN mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get my files
+        uses: actions/checkout@v4
+
+      - name: Get AML mod headers (mod folder)
+        run: |
+          wget -q -O AML_src.zip https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip
+          unzip -q AML_src.zip
+          mv AndroidModLoader-main/mod ./mod
+
+      - name: Get aml-psdk (pinned to the version this mod was written against)
+        run: |
+          wget -q -O psdk.zip https://github.com/AndroidModLoader/aml-psdk/archive/6dd5c931d74050802b6f3b5b60aab6922edcb0f7.zip
+          unzip -q psdk.zip
+          mv aml-psdk-6dd5c931d74050802b6f3b5b60aab6922edcb0f7/aml-psdk ./aml-psdk
+
+      - name: Install Android NDK r25c
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r25c
+
+      - name: Build 32-bit and 64-bit
+        run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j4
+
+      - name: Upload the built mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-mod
+          path: ./libs
